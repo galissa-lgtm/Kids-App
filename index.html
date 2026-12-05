@@ -6,131 +6,198 @@
 <title>My Star Day</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:#eef6ff;color:#1f2a44;padding:12px 16px 90px;max-width:520px;margin:auto}
-h1,h2,h3{margin:8px 0}
-.card{background:#fff;border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 2px 8px #0001}
-button,input,select{font:inherit;border-radius:12px;border:2px solid #cfdcf0;padding:9px 12px;background:#fff;color:inherit}
+body{--c:#4f6bed;margin:0 auto;max-width:520px;padding:10px 16px 90px;font-family:system-ui,sans-serif;background:color-mix(in srgb,var(--c) 12%,#fff);color:#1f2a44}
+h2,h3{margin:6px 0}
+button,input,select,textarea{font:inherit;color:inherit;border:2px solid #d5dcea;border-radius:12px;padding:8px 11px;background:#fff;max-width:100%}
 button{cursor:pointer;font-weight:600}
-.main{background:#5b5bd6;border-color:#5b5bd6;color:#fff}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.task{display:flex;width:100%;text-align:left;margin:6px 0;gap:10px;align-items:center}
-.task.done{background:#dcf7e3;border-color:#7ccf92}
-.center{text-align:center}
-small{color:#5d6984}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #dde;justify-content:center}
-nav button{border:0;flex:1;max-width:100px;font-size:12px;padding:8px 2px}
-nav button.on{color:#5b5bd6;background:#eeeefe}
-nav span{display:block;font-size:22px}
-#buddy{width:180px;height:180px;image-rendering:pixelated;cursor:pointer}
-#buddy.hop{animation:hop .5s 3}
-@keyframes hop{50%{transform:translateY(-14px)}}
-#bubble{font-size:19px;font-weight:700;min-height:56px}
-textarea{width:100%;min-height:150px;font:inherit;border-radius:12px;padding:8px}
+.main,.on{background:var(--c);border-color:var(--c);color:#fff}
+.card{background:#fff;border-radius:20px;padding:14px;margin:10px 0;box-shadow:0 3px 10px #0001}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.center{text-align:center}.center .row{justify-content:center}
+.task{display:flex;gap:10px;width:100%;text-align:left;margin:6px 0}
+.task.done{background:#dcf7e3;border-color:#6fc888}
+canvas{image-rendering:pixelated}
+#buddy{width:170px;height:221px;cursor:pointer}
+.hop{animation:hop .5s 3}@keyframes hop{50%{transform:translateY(-14px)}}
+.battery{height:34px;border:3px solid #1f2a44;border-radius:10px;overflow:hidden;text-align:left}
+.battery div{height:100%;background:#52c46b;transition:width .5s}
+textarea{width:100%;min-height:120px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:#fff;border-top:1px solid #dde}
+nav button{flex:1;max-width:104px;border:0;border-radius:0;font-size:12px;padding:7px 1px}
+nav span{display:block;font-size:21px}
+#shade{position:fixed;inset:0;background:#0006;z-index:5;display:none}
+#panel{position:fixed;top:0;bottom:0;right:0;width:min(370px,92%);background:#f4f6fb;z-index:6;overflow-y:auto;padding:12px;transform:translateX(100%);transition:transform .3s}
+.open #panel{transform:none}.open #shade{display:block}
+a.yt{display:inline-block;margin-top:6px;font-weight:700;color:#c4161c}
 </style>
 </head>
 <body>
-<div class="row" id="kids"></div>
+<div class="row" id="top"></div>
 <main id="app"></main>
 <nav id="nav"></nav>
+<div id="shade"></div>
+<aside id="panel" aria-label="Settings"></aside>
 <script>
-const KEY='mystarday_v1';
+const KEY='mystarday_v2';
 const PRAYERS=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const SURAHS=['Al-Fatiha','An-Nas','Al-Falaq','Al-Ikhlas','Al-Masad','An-Nasr','Al-Kafirun','Al-Kawthar','Al-Maun','Quraysh','Al-Fil','Al-Humazah','Al-Asr','At-Takathur','Al-Qariah','Al-Adiyat','Az-Zalzalah','Al-Bayyinah','Al-Qadr','Al-Alaq','At-Tin','Ash-Sharh','Ad-Duha','Al-Layl','Ash-Shams','Al-Balad','Al-Fajr','Al-Ghashiyah','Al-Ala','At-Tariq','Al-Buruj','Al-Inshiqaq','Al-Mutaffifin','Al-Infitar','At-Takwir','Abasa','An-Naziat','An-Naba'];
-const GAPS=[1,3,7,14,30];
-const DEF={routine:['07:00 Wake up and make your bed','07:15 Wash face and get dressed','07:30 Breakfast','16:30 Snack and rest','17:00 Homework time','18:00 Play time','19:00 Help set the table','19:30 Tidy your toys','20:30 Bedtime'],
-chores:['Put dirty clothes in the basket','Clear your plate','Tidy your room','Help someone kindly'],
-clean:['Brush teeth in the morning','Brush teeth at night','Shower or wash body','Brush or comb hair','Wash hands before eating','Clean underwear and clothes'],
-weekly:['Friday: cut and clean nails','Friday: wash hair'],
-school:['Homework in the bag','Books and pencil case packed','Clothes ready','Shoes ready','Water bottle and lunch box','Sports clothes if needed']};
-let S={kids:[{name:'My child',q:{},done:{}}],cur:0,lists:DEF,times:{},city:'Liege',country:'Belgium',pin:''};
+const COLORS={Blue:'#4f6bed',Green:'#2e9e6a',Purple:'#8a55d7',Pink:'#e0559a',Orange:'#e8772e',Red:'#d6454f'};
+// Original pixel characters: [name, head covering/hair, skin, shirt, legs, style]
+const BUDDIES={boy:['Boy','#3a2a22','#a86b45','#2f80ed','#33415c','short'],cap:['Cap boy','#d6454f','#8d5a3b','#f2b134','#33415c','cap'],hijab:['Hijab girl','#8a55d7','#c68a62','#e0559a','#5b4a8a','hijab'],girl:['Puff girl','#2b1d18','#9a6240','#ff8fab','#7a4fb5','puffs'],robot:['Robot','#8fa3b8','#cfd9e4','#5fb3c9','#6b7c93','robot'],cat:['Cat','#e8943a','#f6b866','#e8943a','#b86d22','cat']};
+function paint(cv,id){
+  const [,h,s,t,l,st]=BUDDIES[id]||BUDDIES.boy,c=cv.getContext('2d'),r=(col,x,y,w,ht)=>{c.fillStyle=col;c.fillRect(x,y,w,ht)};
+  cv.width=20;cv.height=26;
+  if(st==='hijab'){r(h,4,1,12,12);r(h,3,10,14,5)}
+  if(st==='puffs'){r(h,2,0,5,5);r(h,13,0,5,5)}
+  r(s,5,3,10,9);
+  if(st==='short'||st==='puffs')r(h,5,2,10,3);
+  if(st==='cap'){r(h,5,1,10,4);r(h,13,4,5,1)}
+  if(st==='hijab'){r(h,5,2,10,2);r(h,5,4,1,8);r(h,14,4,1,8)}
+  if(st==='robot'){r(h,9,0,2,3);r(h,4,5,1,4);r(h,15,5,1,4)}
+  if(st==='cat'){r(h,5,1,3,3);r(h,12,1,3,3)}
+  r('#222',7,6,2,2);r('#222',11,6,2,2);r('#7a2e2e',8,10,4,1);
+  r(t,5,12,10,7);r(t,3,13,2,4);r(t,15,13,2,4);r(s,3,17,2,2);r(s,15,17,2,2);
+  if(st==='hijab'){r(h,6,12,8,2);r(t,4,18,12,4)}
+  r(l,6,19,3,5);r(l,11,19,3,5);r('#222',5,24,4,2);r('#222',11,24,4,2);
+}
+
+const study=['Mathematics','French','English','Science','French reading','Free choice: read a book','Mathematics games'];
+const TOPIC={'Mathematics':'calcul mental primaire','French':'conjugaison primaire','English':'English for kids lesson','Science':'sciences pour enfants primaire','French reading':'histoire pour enfants à lire','Mathematics games':'jeux de maths primaire'};
+const timetable=shift=>DAYS.map((_,i)=>[ 'French reading','Mathematics','French','Science','English','Free choice: read a book','Mathematics games'][i]).map((s,i,a)=>shift&&i>0&&i<5?a[i%4+1]:s);
+const schoolKid=(name,cls,color,buddy,shift)=>({name,age:'',cls,color,buddy,type:'school',
+ daily:['Make your bed','Brush teeth (morning)','Get dressed','Put school things away','Homework','Learn at home 20 minutes','Play time','Tidy your room','Help set or clear the table','Shower','Brush teeth (night)','Go to bed on time'],
+ night:['Homework in the school bag','Pencil case and books packed','Clothes ready','Shoes ready','Water bottle ready'],
+ weekly:{5:['Cut and clean nails','Wash hair'],6:['Tidy your cupboard']},table:timetable(shift),q:{},tests:[],done:{},earned:0,paid:0});
+const baby={name:'Razan',age:2,cls:'',color:'Pink',buddy:'girl',type:'little',
+ daily:['Wash face','Brush teeth with help (morning)','Get dressed with help','Eat nicely at the table','Put toys back in the box','Bath or wash with help','Comb hair gently','Brush teeth with help (night)','Say Bismillah and goodnight'],
+ night:['Choose clothes with a grown-up'],weekly:{0:['Hair: wash and detangle'],3:['Hair: oil and style'],5:['Nails: grown-up cuts and cleans']},
+ table:['Colours','Animals','Counting 1 to 5','Body parts','Shapes','Listen to Al-Fatiha','Story time'],q:{},tests:[],done:{},earned:0,paid:0};
+let S={kids:[schoolKid('Salman','4','Blue','boy',false),schoolKid('Luqman','3','Green','cap',true),baby],cur:0,pin:'',city:'Liege',country:'Belgium',times:{},full:50,money:2};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
-let tab='home',unlocked=false,timer=null,left=0;
+let tab='home',qtab='learn',unlocked=false,timer=0,msg='';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const kid=()=>S.kids[S.cur]||S.kids[0];
-const today=()=>kid().done[day()]=kid().done[day()]||{};
-const stars=()=>Object.values(kid().done).reduce((a,d)=>a+Object.values(d).filter(Boolean).length,0);
+const iso=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const kid=()=>S.kids[S.cur];
+const little=()=>kid().type==='little';
+const dn=()=>new Date().getDay();
+const today=()=>kid().done[iso()]=kid().done[iso()]||{};
+const grown=()=>{if(!S.pin||unlocked)return true;const p=prompt('Grown-up PIN');if(p===S.pin)return true;if(p!==null)alert('Wrong PIN');return false};
 
 function say(t){
-  if($('bubble'))$('bubble').textContent=t;
+  msg=t;if($('bubble'))$('bubble').textContent=t;
   const b=$('buddy');if(b){b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')}
-  if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.pitch=1.6;speechSynthesis.speak(u)}
+  if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.pitch=1.3;speechSynthesis.speak(u)}
 }
-function praise(){const n=kid().name,m=[`${n}, you are special!`,`${n}, you are capable of great things!`,`I believe in you, ${n}!`,`Mistakes help you learn. Try again!`,`Your kind heart makes our home happy.`,`Bismillah! You can do this, ${n}!`,`You have ${stars()} stars. Amazing!`];say(m[Math.random()*m.length|0])}
-// Original pixel buddy: a little star
-function draw(){
-  const c=$('buddy').getContext('2d'),p=['.....YY.....','.....YY.....','....YYYY....','YYYYYYYYYYYY','.YYYYYYYYYY.','..YKYYYYKY..','..PYYYYYYP..','..YYKKKKYY..','..YYYYYYYY..','.YYYY..YYYY.','.YYY....YYY.','.YY......YY.'];
-  const col={Y:'#ffc83d',K:'#2b2b45',P:'#ff8fa3'};
-  p.forEach((r,y)=>[...r].forEach((v,x)=>{if(col[v]){c.fillStyle=col[v];c.fillRect(x,y,1,1)}}));
+function plan(){
+  const k=kid(),d=dn(),out=k.daily.map(t=>['Every day',t]);
+  (k.weekly[d]||[]).forEach(t=>out.push(['Special today',t]));
+  if(!little()&&d!==5&&d!==6)k.night.forEach(t=>out.push(['Ready for tomorrow',t]));
+  if(little()&&d!==5&&d!==6)k.night.forEach(t=>out.push(['Tonight',t]));
+  return out;
 }
-async function parrot(btn){
-  try{
-    const s=await navigator.mediaDevices.getUserMedia({audio:true}),r=new MediaRecorder(s),parts=[];
-    r.ondataavailable=e=>parts.push(e.data);
-    r.onstop=()=>{s.getTracks().forEach(t=>t.stop());const a=new Audio(URL.createObjectURL(new Blob(parts,{type:r.mimeType})));a.preservesPitch=false;a.webkitPreservesPitch=false;a.playbackRate=1.5;a.play();btn.textContent='🎤 Talk to me'};
-    r.start();btn.textContent='👂 Listening...';setTimeout(()=>r.stop(),4000);
-  }catch(e){say('Please ask a grown up to allow the microphone.')}
+const key=(g,t)=>g+':'+t;
+const left=()=>plan().filter(([g,t])=>!today()[key(g,t)]);
+function tick(id,pts){
+  const k=kid(),t=today();
+  if(t[id]){k.earned-=t[id];delete t[id]}
+  else{t[id]=pts;k.earned+=pts;say(`Well done ${k.name}! Plus ${pts} point${pts>1?'s':''}.`)}
 }
-const item=(id,text)=>`<button class="task ${today()[id]?'done':''}" data-id="${esc(id)}"><span>${today()[id]?'⭐':'⬜'}</span><span>${esc(text)}</span></button>`;
-const list=(k,title)=>`<div class="card"><h3>${title}</h3>${S.lists[k].map(t=>item(k+':'+t,t)).join('')}</div>`;
+const item=(id,text,pts=1)=>`<button class="task ${today()[id]?'done':''}" data-tick="${esc(id)}" data-pts="${pts}"><span>${today()[id]?'✅':'⬜'}</span><span style="flex:1">${esc(text)}</span><small>+${pts}</small></button>`;
+const due=()=>Object.entries(kid().q).filter(([n,s])=>s.known&&s.due<=iso());
+const ASK={'What do I do now?':()=>{const l=left();return l.length?`Next: ${l[0][1]}`:'Everything is done. Enjoy your time!'},
+ 'What do I learn today?':()=>`Today is ${kid().table[dn()]}.`,
+ 'What is my Quran today?':()=>{const q=Object.entries(kid().q),n=q.find(([,s])=>!s.known),d=due();return (n?`Memorise ${n[0]}. `:'')+(d.length?`Revise ${d.map(x=>x[0]).join(', ')}.`:'')||'Ask a grown-up to choose a surah.'},
+ 'How many points do I have?':()=>`You have ${kid().earned-kid().paid} points.`,
+ 'Am I special?':()=>`Yes ${kid().name}! You are special and capable.`,
+ 'I feel tired':()=>'It is okay to feel tired. Drink some water, rest a little, and tell a grown-up.'};
 
-const views={
-home:()=>`<div class="card center"><canvas id="buddy" width="12" height="12" aria-label="Star buddy"></canvas><div id="bubble">Salaam ${esc(kid().name)}! Tap me!</div><div class="row" style="justify-content:center"><button class="main" id="praise">💛 Cheer me</button><button id="talk">🎤 Talk to me</button></div><h2>⭐ ${stars()} stars</h2></div>`,
-day:()=>list('routine','🕒 My day')+`<div class="card center"><h3>Timer</h3><div class="row" style="justify-content:center"><button data-min="30">📚 Homework 30</button><button data-min="45">⚽ Play 45</button></div><h2 id="clock"></h2></div>`+list('chores','🧹 My chores')+list('clean','🫧 Clean me')+(new Date().getDay()===5?list('weekly','💅 Friday care'):'<p><small>Nails and hair wash list appears on Friday.</small></p>')+([5,6].includes(new Date().getDay())?'<p><small>School bag list appears Sunday to Thursday.</small></p>':list('school','🎒 Ready for tomorrow (tonight)')),
-pray:()=>`<div class="card"><h3>🕌 My prayers</h3>${PRAYERS.map(p=>item('pray:'+p,p+'  '+(S.times[p]||'(parent: set time)'))).join('')}<small>Reminders ring only while this app is open.</small></div>`,
-quran:()=>{const q=kid().q,names=Object.keys(q),due=names.filter(n=>q[n].known&&q[n].due<=day());
-return `<div class="card"><h3>📖 Add a surah to memorise</h3><div class="row"><select id="surah">${SURAHS.filter(s=>!q[s]).map(s=>`<option>${s}</option>`).join('')}</select><button class="main" id="addS">Add</button></div></div>
-<div class="card"><h3>🔁 Test today</h3>${due.length?due.map(n=>`<p><b>${n}</b><br><small>Recite to a grown-up without looking.</small></p><div class="row"><button data-pass="${n}">✅ Passed</button><button data-fail="${n}">💪 More practice</button></div>`).join(''):'<p>Nothing to test today.</p>'}</div>
-<div class="card"><h3>My journey: ${names.filter(n=>q[n].known).length} memorised</h3>${names.map(n=>`<p><b>${n}</b> ${q[n].known?`🌟 <small>next test ${q[n].due}</small>`:`📝 learning <button data-know="${n}">I memorised it</button>`}</p>`).join('')||'<p>Start with Al-Fatiha.</p>'}</div>`},
-parent:()=>{
-if(S.pin&&!unlocked)return `<div class="card"><h3>Parent PIN</h3><input id="pinIn" type="password" inputmode="numeric"><button class="main" id="unlock">Open</button></div>`;
-return `<div class="card"><h3>👧 Children</h3><div class="row"><input id="newKid" placeholder="Child's name"><button id="addKid">Add</button></div><div class="row"><button id="rename">Rename selected</button><button id="remove">Remove selected</button></div></div>
-<div class="card"><h3>🕌 Prayer times</h3><div class="row"><input id="city" value="${esc(S.city)}"><input id="country" value="${esc(S.country)}"><button id="fetch">Get today's times</button></div><p><small>Check them against your mosque's timetable.</small></p>${PRAYERS.map(p=>`<div class="row">${p} <input type="time" data-time="${p}" value="${S.times[p]||''}"></div>`).join('')}</div>
-<div class="card"><h3>✏️ Edit lists</h3><small>One task per line.</small>${Object.keys(DEF).map(k=>`<p><b>${k}</b><textarea data-list="${k}">${esc(S.lists[k].join('\n'))}</textarea></p>`).join('')}</div>
-<div class="card"><h3>🔒 PIN</h3><input id="pin" inputmode="numeric" value="${esc(S.pin)}" placeholder="empty = none"><p><small>Keeps little hands out. It is not strong security.</small></p></div>`}
-};
-function render(){
-  $('kids').innerHTML=S.kids.map((k,i)=>`<button class="${i===S.cur?'main':''}" data-kid="${i}">${esc(k.name)}</button>`).join('');
-  $('app').innerHTML=views[tab]();
-  $('nav').innerHTML=[['home','🌟','Buddy'],['day','✅','My day'],['pray','🕌','Prayer'],['quran','📖','Quran'],['parent','🔒','Parent']].map(([id,i,l])=>`<button class="${tab===id?'on':''}" data-tab="${id}"><span>${i}</span>${l}</button>`).join('');
-  if(tab==='home')draw();
+function battery(){
+  const k=kid(),p=k.earned-k.paid,full=Math.floor(p/S.full),part=full?100:Math.max(0,p/S.full*100);
+  return `<div class="card center"><h3>🔋 ${p} points</h3><div class="battery"><div style="width:${part}%"></div></div><p>${full?`<b>Battery full! ${full} × €${S.money} = €${(full*S.money).toFixed(2)}</b>`:`${S.full-p} more points to earn €${S.money}`}</p>${full?'<button class="main" id="pay">💶 Grown-up: money given</button>':''}</div>`;
 }
+const views={
+home:()=>{const l=left(),n=plan().length;return `<div class="card center"><canvas id="buddy" aria-label="My buddy"></canvas><h3 id="bubble">${esc(msg||`Salaam ${kid().name}! You can do it!`)}</h3><div class="row"><button class="main" id="cheer">💛 Cheer me</button></div><div class="row">${Object.keys(ASK).map(q=>`<button data-ask="${q}">${q}</button>`).join('')}</div></div>
+<div class="card"><h3>📋 Today: ${n-l.length} of ${n} done</h3>${l.slice(0,3).map(([g,t])=>item(key(g,t),t)).join('')||'<p>🎉 All finished. I am proud of you!</p>'}<small>📚 Learning: ${esc(kid().table[dn()])}</small></div>${battery()}`},
+day:()=>{let h='',g0='';plan().forEach(([g,t])=>{if(g!==g0){h+=(g0?'</div>':'')+`<div class="card"><h3>${g}</h3>`;g0=g}h+=item(key(g,t),t)});return `<h2>${DAYS[dn()]}</h2>`+h+'</div>'},
+learn:()=>{const s=kid().table[dn()];return `<div class="card"><h2>Today: ${esc(s)}</h2>${item('learn:'+s,little()?'Play and learn with a grown-up (10 min)':'Learn or revise (20 min)',little()?1:3)}${TOPIC[s]?`<a class="yt" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(TOPIC[s]+(little()?'':' '+kid().cls+'e année'))}">▶ Find a video on YouTube (with a grown-up)</a>`:''}${little()?'':'<div class="row"><button id="timer">⏱ Start 20 minutes</button><b id="clock"></b></div>'}</div>
+<div class="card"><h3>🗓 My week</h3>${DAYS.map((d,i)=>`<p style="margin:5px 0">${i===dn()?'👉 ':''}<b>${d}</b>: ${esc(kid().table[i])}</p>`).join('')}</div>`},
+quran:()=>{
+ const k=kid(),all=Object.entries(k.q),learning=all.filter(([,s])=>!s.known),known=all.filter(([,s])=>s.known);
+ const prayers=little()?'':`<div class="card"><h3>🕌 Prayers</h3>${PRAYERS.map(p=>item('pray:'+p,p+'  '+(S.times[p]||''),2)).join('')}</div>`;
+ const tabs=`<div class="row">${[['learn','📝 Memorise'],['rev','🔁 Revision'],['test','🏅 Tests']].map(([i,l])=>`<button class="${qtab===i?'on':''}" data-q="${i}">${l}</button>`).join('')}</div>`;
+ let h;
+ if(qtab==='learn')h=`<div class="row"><select id="surah">${SURAHS.filter(s=>!k.q[s]).map(s=>`<option>${s}</option>`).join('')}</select><button class="main" id="addS">Add</button></div>${learning.map(([n])=>`<p><b>${n}</b></p>${item('memo:'+n,'I practised memorising today',2)}<button data-test="${n}">Ready: grown-up tests me</button>`).join('')||'<p>No new surah yet.</p>'}`;
+ else if(qtab==='rev')h=known.map(([n,s])=>`<p><b>${n}</b> <small>${s.due<=iso()?'⏰ test due':'next test '+s.due}</small></p>${item('rev:'+n,'I revised it today',2)}<button data-test="${n}">Grown-up: test now</button>`).join('')||'<p>Surahs you pass appear here for revision.</p>';
+ else h=`<h3>Waiting for a test</h3>${[...learning,...due()].map(([n,s])=>`<p><b>${n}</b> <small>${s.last==='repeat'?'🔁 repeat the test':'⏳ not done yet'}</small></p><button data-test="${n}">Start test</button>`).join('')||'<p>No test waiting.</p>'}<h3>Results</h3>${k.tests.slice(-15).reverse().map(t=>`<p style="margin:5px 0">${t.ok?'✅ Passed':'🔁 Repeat'}: <b>${t.n}</b> <small>${t.d}</small></p>`).join('')||'<p>No results yet.</p>'}`;
+ return prayers+`<div class="card"><h3>📖 My Quran</h3>${tabs}${h}</div>`}
+};
+let testing='';
+views.exam=()=>`<div class="card center"><h2>🏅 Test: ${testing}</h2><p>Recite without looking. A grown-up listens.</p><div class="row"><button class="main" data-result="1">✅ Passed</button><button data-result="0">🔁 Repeat</button><button data-tab="quran">Cancel</button></div></div>`;
+
+function panel(){
+ if(S.pin&&!unlocked){$('panel').innerHTML=`<button id="close">✖ Close</button><div class="card"><h3>🔒 Grown-up PIN</h3><input id="pinIn" type="password" inputmode="numeric"><button class="main" id="unlock">Open</button></div>`;return}
+ const k=kid(),opt=(o,v)=>o.map(([a,b])=>`<option value="${a}" ${a===v?'selected':''}>${b}</option>`).join('');
+ const area=(f,label,v)=>`<p><b>${label}</b><textarea data-area="${f}">${esc(v.join('\n'))}</textarea></p>`;
+ $('panel').innerHTML=`<button id="close">✖ Close</button><h2>⚙️ Settings: ${esc(k.name)}</h2>
+ <div class="card"><div class="row">Name <input data-kid="name" value="${esc(k.name)}"></div><div class="row">Age <input data-kid="age" type="number" min="1" max="17" value="${k.age}" style="width:90px"> Class <input data-kid="cls" value="${esc(k.cls)}" style="width:70px"></div>
+ <div class="row">Type <select data-kid="type">${opt([['school','School child'],['little','Little one']],k.type)}</select></div><div class="row">Colour <select data-kid="color">${opt(Object.keys(COLORS).map(c=>[c,c]),k.color)}</select></div>
+ <h3>Choose a character</h3><div class="row">${Object.entries(BUDDIES).map(([i,b])=>`<button class="${k.buddy===i?'on':''}" data-buddy="${i}"><canvas data-paint="${i}" style="width:50px;height:65px;display:block"></canvas><small>${b[0]}</small></button>`).join('')}</div></div>
+ <div class="card"><h3>✏️ Tasks (one per line)</h3>${area('daily','Every day',k.daily)}${area('night','Night before school',k.night)}${area('table','Learning: 7 lines, Sunday first',k.table)}${DAYS.map((d,i)=>`<details><summary>Extra on ${d}</summary>${area('w'+i,d,k.weekly[i]||[])}</details>`).join('')}</div>
+ <div class="card"><h3>🔋 Points and money</h3><div class="row">Full battery <input data-s="full" type="number" min="1" value="${S.full}" style="width:90px"> points</div><div class="row">Pays € <input data-s="money" type="number" min="0" step="0.5" value="${S.money}" style="width:90px"></div></div>
+ <div class="card"><h3>🕌 Prayer times</h3><div class="row"><input data-s="city" value="${esc(S.city)}"><button id="fetch">Get today's times</button></div>${PRAYERS.map(p=>`<div class="row">${p} <input type="time" data-time="${p}" value="${S.times[p]||''}"></div>`).join('')}</div>
+ <div class="card"><h3>👧 Family</h3><button id="addKid">＋ Add child</button> <button id="delKid">Remove ${esc(k.name)}</button><h3>🔒 PIN</h3><input data-s="pin" inputmode="numeric" value="${esc(S.pin)}" placeholder="empty = no PIN"></div>`;
+ document.querySelectorAll('[data-paint]').forEach(c=>paint(c,c.dataset.paint));
+}
+function render(){
+ document.body.style.setProperty('--c',COLORS[kid().color]);
+ $('top').innerHTML=S.kids.map((k,i)=>`<button class="${i===S.cur?'on':''}" data-pick="${i}">${esc(k.name)}</button>`).join('')+'<button id="gear" aria-label="Settings" style="margin-left:auto">⚙️</button>';
+ $('app').innerHTML=views[tab]();
+ $('nav').innerHTML=[['home','🏠','Home'],['day','✅','My day'],['learn','📚','Learning'],['quran','🕌',little()?'Quran':'Salah & Quran']].map(([i,e,l])=>`<button class="${tab===i?'on':''}" data-tab="${i}"><span>${e}</span>${l}</button>`).join('');
+ if($('buddy'))paint($('buddy'),kid().buddy);
+}
+const closePanel=()=>{document.body.classList.remove('open');unlocked=false};
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('button,canvas');if(!b)return;const d=b.dataset,q=kid().q;
-  if(d.tab){tab=d.tab;unlocked=false}
-  else if(d.kid){S.cur=+d.kid}
-  else if(b.id==='praise'||b.id==='buddy')return praise();
-  else if(b.id==='talk')return parrot(b);
-  else if(d.id){today()[d.id]=!today()[d.id];if(today()[d.id])say(`Well done ${kid().name}!`)}
-  else if(d.min){clearInterval(timer);const end=Date.now()+d.min*60000;timer=setInterval(()=>{left=Math.max(0,Math.round((end-Date.now())/1000));if($('clock'))$('clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left){clearInterval(timer);say('Time is up! Great job.')}},500);return}
-  else if(b.id==='addS'){const n=$('surah').value;if(n)q[n]={known:false,level:0}}
-  else if(d.know){q[d.know]={known:true,level:0,due:day(1)}}
-  else if(d.pass){const s=q[d.pass];s.level=Math.min(s.level+1,4);s.due=day(GAPS[s.level]);say('Masha Allah! Well done!')}
-  else if(d.fail){q[d.fail].level=0;q[d.fail].due=day(1);say('Good try. We practise again tomorrow.')}
-  else if(b.id==='unlock'){if($('pinIn').value===S.pin)unlocked=true}
-  else if(b.id==='addKid'){const n=$('newKid').value.trim();if(n){S.kids.push({name:n,q:{},done:{}});S.cur=S.kids.length-1}}
-  else if(b.id==='rename'){const n=prompt('New name',kid().name);if(n)kid().name=n}
-  else if(b.id==='remove'){if(S.kids.length>1&&confirm('Remove '+kid().name+'?')){S.kids.splice(S.cur,1);S.cur=0}}
-  else if(b.id==='fetch'){S.city=$('city').value;S.country=$('country').value;
-    try{const r=await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(S.city)}&country=${encodeURIComponent(S.country)}`),j=await r.json();PRAYERS.forEach(p=>S.times[p]=j.data.timings[p].slice(0,5))}
-    catch(x){alert('Could not get times. Please type them in.')}}
-  else return;
-  save();render();
+ if(e.target.id==='shade'){closePanel();render();return}
+ const b=e.target.closest('button,#buddy');if(!b)return;const d=b.dataset,k=kid();
+ if(b.id==='gear'){unlocked=false;panel();document.body.classList.add('open');return}
+ else if(b.id==='close')closePanel();
+ else if(b.id==='unlock'){if($('pinIn').value===S.pin)unlocked=true;panel();return}
+ else if(d.tab){tab=d.tab;scrollTo(0,0)}
+ else if(d.pick){S.cur=+d.pick;msg='';tab='home'}
+ else if(b.id==='cheer'||b.id==='buddy'){const m=['you are special!','you are capable of great things!','I believe in you!','mistakes help you learn.','your kindness makes our home happy.'];say(`${k.name}, ${m[Math.random()*m.length|0]}`);return}
+ else if(d.ask){say(ASK[d.ask]());return}
+ else if(d.tick)tick(d.tick,+d.pts);
+ else if(d.q)qtab=d.q;
+ else if(b.id==='addS'){const n=$('surah').value;if(n)k.q[n]={known:false,level:0}}
+ else if(d.test){if(!grown())return;testing=d.test;tab='exam'}
+ else if(d.result){const s=k.q[testing],ok=d.result==='1';k.tests.push({n:testing,ok,d:iso()});
+   if(ok){s.level=s.known?Math.min(s.level+1,4):0;s.known=true;s.due=iso([1,3,7,14,30][s.level]);s.last='passed';k.earned+=10;say('Masha Allah! Passed. Plus 10 points.')}
+   else{s.last='repeat';s.level=0;if(s.known)s.due=iso(1);say('Good try. We practise and repeat.')}
+   tab='quran';qtab='test'}
+ else if(b.id==='pay'){if(!grown())return;const n=Math.floor((k.earned-k.paid)/S.full);if(!confirm(`Did you give ${k.name} €${(n*S.money).toFixed(2)}?`))return;k.paid+=n*S.full}
+ else if(b.id==='timer'){clearInterval(timer);const end=Date.now()+12e5;timer=setInterval(()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));if($('clock'))$('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s){clearInterval(timer);say('Time is up! Great learning.')}},500);return}
+ else if(d.buddy)k.buddy=d.buddy;
+ else if(b.id==='addKid'){S.kids.push(schoolKid('New child','','Orange','hijab',false));S.cur=S.kids.length-1}
+ else if(b.id==='delKid'){if(S.kids.length<2||!confirm('Remove '+k.name+'?'))return;S.kids.splice(S.cur,1);S.cur=0}
+ else if(b.id==='fetch'){try{const r=await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(S.city)}&country=${encodeURIComponent(S.country)}`),j=await r.json();PRAYERS.forEach(p=>S.times[p]=j.data.timings[p].slice(0,5))}catch(x){alert('Could not get times. Please type them.')}}
+ else return;
+ save();render();if(document.body.classList.contains('open'))panel();
 });
-document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
-  if(d.time)S.times[d.time]=t.value;
-  else if(d.list)S.lists[d.list]=t.value.split('\n').map(x=>x.trim()).filter(Boolean);
-  else if(t.id==='pin')S.pin=t.value.trim();
-  else return;save()});
-// Reminders while the app is open: prayers and timed routine lines
+document.addEventListener('change',e=>{
+ const t=e.target,d=t.dataset,k=kid(),v=t.value.trim(),lines=t.value.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(d.kid)k[d.kid]=v||(d.kid==='name'?k.name:'');
+ else if(d.area){if(d.area[0]==='w')k.weekly[d.area.slice(1)]=lines;else if(d.area==='table')k.table=DAYS.map((_,i)=>lines[i]||k.table[i]);else k[d.area]=lines}
+ else if(d.s)S[d.s]=d.s==='full'?Math.max(1,+v||50):d.s==='money'?Math.max(0,+v||0):v;
+ else if(d.time)S.times[d.time]=v;
+ else return;
+ save();render();
+});
 let last='';
-setInterval(()=>{const n=new Date(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
-  if(now===last)return;last=now;
-  const p=PRAYERS.find(x=>S.times[x]===now),r=S.lists.routine.find(x=>x.startsWith(now));
-  const msg=p?`It is time for ${p} prayer.`:r?`Time to: ${r.slice(6)}`:'';
-  if(msg){tab='home';render();say(msg)}},5000);
+setInterval(()=>{const n=new Date(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');if(now===last)return;last=now;
+ const p=PRAYERS.find(x=>S.times[x]===now);if(p){tab='home';msg=`It is time for ${p} prayer.`;render();say(msg)}},5000);
 render();
 </script>
 </body>
